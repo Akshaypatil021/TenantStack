@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import AdmZip from 'adm-zip';
 import { IAiAnalysis, IAiMetric } from '../modules/storage/storage.model';
 import path from 'path';
 
@@ -65,7 +66,180 @@ export class GeminiService {
   }
 
   /**
+   * Helper to decode standard XML entities
+   */
+  private static decodeXmlEntities(str: string): string {
+    return str
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      .replace(/&#39;/g, "'")
+      .replace(/&#x27;/g, "'")
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+      .replace(/&#([0-9]+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)));
+  }
+
+  /**
+   * Deeply extracts human-readable slide/document text from Office Open XML files (.pptx, .docx, .xlsx)
+   */
+  public static extractOfficeXmlText(
+    fileBuffer: Buffer,
+    ext: string
+  ): { text: string; count?: number; type: 'PRESENTATION' | 'DOCUMENT' | 'SPREADSHEET' } | null {
+    try {
+      const zip = new AdmZip(fileBuffer);
+      const entries = zip.getEntries();
+
+      // 1. PowerPoint Presentations (.pptx, .ppsx)
+      const isPptx = ext === '.pptx' || ext === '.ppsx' || entries.some((e) => e.entryName.startsWith('ppt/'));
+      if (isPptx) {
+        // Collect slide XML entries and sort them in numerical order (slide1.xml, slide2.xml, ...)
+        const slideEntries = entries
+          .filter((e) => /^ppt\/slides\/slide\d+\.xml$/i.test(e.entryName))
+          .sort((a, b) => {
+            const numA = parseInt(a.entryName.replace(/\D/g, ''), 10) || 0;
+            const numB = parseInt(b.entryName.replace(/\D/g, ''), 10) || 0;
+            return numA - numB;
+          });
+
+        const slidesOutput: string[] = [];
+        slideEntries.forEach((entry, idx) => {
+          const xml = zip.readAsText(entry);
+          const pMatches = xml.match(/<a:p(?:\s[^>]*)?>.*?<\/a:p>/gs);
+          const slideLines: string[] = [];
+
+          if (pMatches && pMatches.length > 0) {
+            for (const pXml of pMatches) {
+              const tMatches = pXml.match(/<a:t(?:\s[^>]*)?>(.*?)<\/a:t>/gs);
+              if (tMatches && tMatches.length > 0) {
+                const line = tMatches
+                  .map((t) => t.replace(/<[^>]+>/g, ''))
+                  .join('')
+                  .trim();
+                if (line) {
+                  slideLines.push(this.decodeXmlEntities(line));
+                }
+              }
+            }
+          } else {
+            // Fallback: match any <a:t>...</a:t>
+            const tMatches = xml.match(/<a:t(?:\s[^>]*)?>(.*?)<\/a:t>/gs);
+            if (tMatches) {
+              const line = tMatches
+                .map((t) => t.replace(/<[^>]+>/g, ''))
+                .join(' ')
+                .trim();
+              if (line) {
+                slideLines.push(this.decodeXmlEntities(line));
+              }
+            }
+          }
+
+          if (slideLines.length > 0) {
+            slidesOutput.push(`--- Slide ${idx + 1} ---\n${slideLines.join('\n')}`);
+          }
+        });
+
+        // Also check speaker notes if available
+        const notesEntries = entries
+          .filter((e) => /^ppt\/notesSlides\/notesSlide\d+\.xml$/i.test(e.entryName))
+          .sort((a, b) => {
+            const numA = parseInt(a.entryName.replace(/\D/g, ''), 10) || 0;
+            const numB = parseInt(b.entryName.replace(/\D/g, ''), 10) || 0;
+            return numA - numB;
+          });
+
+        const notesOutput: string[] = [];
+        notesEntries.forEach((entry, idx) => {
+          const xml = zip.readAsText(entry);
+          const tMatches = xml.match(/<a:t(?:\s[^>]*)?>(.*?)<\/a:t>/gs);
+          if (tMatches) {
+            const text = tMatches
+              .map((t) => t.replace(/<[^>]+>/g, ''))
+              .join(' ')
+              .trim();
+            if (text && !text.includes('Slide') && text.length > 5) {
+              notesOutput.push(`Slide ${idx + 1} Note: ${this.decodeXmlEntities(text)}`);
+            }
+          }
+        });
+
+        if (notesOutput.length > 0) {
+          slidesOutput.push(`--- Speaker Notes ---\n${notesOutput.join('\n')}`);
+        }
+
+        return {
+          text: slidesOutput.join('\n\n'),
+          count: slideEntries.length,
+          type: 'PRESENTATION',
+        };
+      }
+
+      // 2. Word Documents (.docx)
+      const isDocx = ext === '.docx' || entries.some((e) => e.entryName === 'word/document.xml');
+      if (isDocx) {
+        const docEntry = entries.find((e) => e.entryName === 'word/document.xml');
+        if (docEntry) {
+          const xml = zip.readAsText(docEntry);
+          const paragraphs: string[] = [];
+          const pMatches = xml.match(/<w:p(?:\s[^>]*)?>.*?<\/w:p>/gs);
+
+          if (pMatches) {
+            for (const pXml of pMatches) {
+              const tMatches = pXml.match(/<w:t(?:\s[^>]*)?>(.*?)<\/w:t>/gs);
+              if (tMatches) {
+                const line = tMatches
+                  .map((t) => t.replace(/<[^>]+>/g, ''))
+                  .join('')
+                  .trim();
+                if (line) {
+                  paragraphs.push(this.decodeXmlEntities(line));
+                }
+              }
+            }
+          }
+
+          return {
+            text: paragraphs.join('\n\n'),
+            count: paragraphs.length,
+            type: 'DOCUMENT',
+          };
+        }
+      }
+
+      // 3. Excel Spreadsheets (.xlsx)
+      const isXlsx = ext === '.xlsx' || entries.some((e) => e.entryName === 'xl/sharedStrings.xml');
+      if (isXlsx) {
+        const stringsEntry = entries.find((e) => e.entryName === 'xl/sharedStrings.xml');
+        if (stringsEntry) {
+          const xml = zip.readAsText(stringsEntry);
+          const matches = xml.match(/<t(?:\s[^>]*)?>(.*?)<\/t>/gs);
+          if (matches) {
+            const strings = matches
+              .map((t) => t.replace(/<[^>]+>/g, '').trim())
+              .filter(Boolean)
+              .map((s) => this.decodeXmlEntities(s));
+            return {
+              text: strings.join(', '),
+              count: strings.length,
+              type: 'SPREADSHEET',
+            };
+          }
+        }
+      }
+
+      return null;
+    } catch (err) {
+      console.warn('[GeminiService] Office XML extraction error (non-critical fallback):', err);
+      return null;
+    }
+  }
+
+  /**
    * Extracts text, structure, columns, and sample rows from diverse file formats:
+   * - Office Open XML (.pptx, .docx, .xlsx)
    * - CSV / TSV spreadsheets
    * - JSON data
    * - Text / Markdown files (.txt, .md, .log)
@@ -76,9 +250,57 @@ export class GeminiService {
     fileBuffer: Buffer,
     mimeType: string,
     fileName: string,
-    maxChars: number = 32000
+    maxChars: number = 48000
   ): ExtractedContent {
     const ext = path.extname(fileName).toLowerCase();
+
+    // 0. Office Open XML Documents: PPTX, DOCX, XLSX
+    const officeExts = ['.pptx', '.ppsx', '.docx', '.xlsx'];
+    if (
+      officeExts.includes(ext) ||
+      mimeType.includes('presentation') ||
+      mimeType.includes('officedocument') ||
+      mimeType.includes('ms-powerpoint') ||
+      mimeType.includes('msword') ||
+      mimeType.includes('ms-excel')
+    ) {
+      const officeData = this.extractOfficeXmlText(fileBuffer, ext);
+      if (officeData && officeData.text && officeData.text.trim().length > 10) {
+        const fullText = officeData.text.trim();
+        const truncatedSample =
+          fullText.length > maxChars ? fullText.slice(0, maxChars) + '\n\n...[Content sample truncated for length]' : fullText;
+
+        if (officeData.type === 'PRESENTATION') {
+          return {
+            sampleText: truncatedSample,
+            rowCount: officeData.count,
+            dataColumns: ['SlideNumber', 'SlideTitle', 'SlideContent'],
+            summarySnippet: `Presentation containing ${officeData.count || 0} slides with detailed visual and text content`,
+            category: 'DOCUMENT',
+          };
+        }
+
+        if (officeData.type === 'DOCUMENT') {
+          return {
+            sampleText: truncatedSample,
+            rowCount: officeData.count,
+            dataColumns: ['Paragraph', 'Content'],
+            summarySnippet: `Word Document containing ${officeData.count || 0} paragraphs (~${Math.round(fullText.length / 5)} words)`,
+            category: 'DOCUMENT',
+          };
+        }
+
+        if (officeData.type === 'SPREADSHEET') {
+          return {
+            sampleText: truncatedSample,
+            rowCount: officeData.count,
+            dataColumns: ['CellStrings'],
+            summarySnippet: `Spreadsheet containing ${officeData.count || 0} text entries across workbook sheets`,
+            category: 'DATASET',
+          };
+        }
+      }
+    }
 
     // 1. CSV / TSV Data Extraction
     if (ext === '.csv' || ext === '.tsv' || mimeType.includes('csv')) {
@@ -199,6 +421,40 @@ export class GeminiService {
   }
 
   /**
+   * Helper to construct multimodal content payload (Option 2: Native PDF & Image Support)
+   */
+  private static buildContentsPayload(params: {
+    prompt: string;
+    fileBuffer: Buffer;
+    mimeType: string;
+    fileName: string;
+  }): any {
+    const { prompt, fileBuffer, mimeType, fileName } = params;
+    const ext = path.extname(fileName).toLowerCase();
+
+    // Check if file is suitable for Gemini Multimodal inlineData (PDFs & Images under 20MB)
+    const isMultimodalEligible =
+      (mimeType === 'application/pdf' || ext === '.pdf' || mimeType.startsWith('image/')) &&
+      fileBuffer.length > 0 &&
+      fileBuffer.length <= 20 * 1024 * 1024;
+
+    if (isMultimodalEligible) {
+      const actualMime = mimeType === 'application/octet-stream' && ext === '.pdf' ? 'application/pdf' : mimeType;
+      return [
+        { text: prompt },
+        {
+          inlineData: {
+            mimeType: actualMime,
+            data: fileBuffer.toString('base64'),
+          },
+        },
+      ];
+    }
+
+    return prompt;
+  }
+
+  /**
    * Performs automated structured AI data analysis using Gemini
    * Extracts:
    * - Executive Summary (2-3 sentences)
@@ -225,7 +481,7 @@ FILE METADATA:
 - File Name: "${fileName}"
 - File Format: ${mimeType}
 - Category: ${extracted.category}
-- Record/Line Count: ${extracted.rowCount ?? 'N/A'}
+- Record/Line/Slide Count: ${extracted.rowCount ?? 'N/A'}
 - Columns/Attributes: ${extracted.dataColumns?.join(', ') || 'N/A'}
 
 EXTRACTED DATA / DOCUMENT CONTENT PREVIEW:
@@ -234,8 +490,8 @@ ${extracted.sampleText}
 """
 
 INSTRUCTIONS:
-1. Provide an Executive Summary: Exactly 2-3 compelling, concise sentences detailing what this data represents, its operational significance, and overall state.
-2. Extract Data Metrics & KPIs: Provide 3 to 6 key statistical metrics or data points (e.g. record counts, totals, averages, percentages, anomalies, distribution stats) with clear labels and formatted values.
+1. Provide an Executive Summary: Exactly 2-3 compelling, concise sentences detailing what this data represents, its operational significance, and overall state. If this is a presentation or slides, summarize the core business topic and purpose.
+2. Extract Data Metrics & KPIs: Provide 3 to 6 key statistical metrics or data points (e.g. record counts, slide counts, totals, averages, percentages, anomalies, distribution stats) with clear labels and formatted values.
 3. Identify Key Trends & Patterns: 3 to 5 actionable bullet points describing patterns, correlations, spikes, discrepancies, or operational trends discovered in this data.
 4. Deliver Actionable Recommendations: 3 to 5 pragmatic, high-impact business or technical next steps based directly on the findings.
 
@@ -255,12 +511,19 @@ You MUST respond strictly with valid JSON conforming to this exact structure:
   ]
 }`;
 
+        const contents = this.buildContentsPayload({
+          prompt,
+          fileBuffer,
+          mimeType,
+          fileName,
+        });
+
         const candidateModels = this.getCandidateModels();
         for (const model of candidateModels) {
           try {
             const response = await client.models.generateContent({
               model,
-              contents: prompt,
+              contents,
               config: {
                 responseMimeType: 'application/json',
                 temperature: 0.2,
@@ -297,7 +560,7 @@ You MUST respond strictly with valid JSON conforming to this exact structure:
     // Ensures zero downtime or crashes even if GEMINI_API_KEY is unset or rate-limited
     const metrics: IAiMetric[] = [
       { label: 'File Size', value: `${(fileBuffer.length / 1024).toFixed(1)} KB` },
-      { label: 'Total Rows / Lines', value: String(extracted.rowCount ?? 'N/A') },
+      { label: 'Total Rows / Slides', value: String(extracted.rowCount ?? 'N/A') },
     ];
 
     if (extracted.dataColumns && extracted.dataColumns.length > 0) {
@@ -307,7 +570,7 @@ You MUST respond strictly with valid JSON conforming to this exact structure:
 
     const fallbackSummary = this.isConfigured()
       ? `Structural telemetry completed for ${fileName}. Extracted ${extracted.rowCount || 'multiple'} items across ${extracted.dataColumns?.length || 0} fields.`
-      : `Document parsed in local telemetry mode for "${fileName}". To enable deep Google Gemini 2.5 Flash neural synthesis, configure your GEMINI_API_KEY in backend/.env.`;
+      : `Document parsed in local telemetry mode for "${fileName}". To enable deep Google Gemini neural synthesis, configure your GEMINI_API_KEY in backend/.env.`;
 
     const fallbackInsights = [
       `File format identified as ${extracted.category} (${path.extname(fileName) || mimeType}).`,
@@ -364,7 +627,7 @@ DOCUMENT INFORMATION:
 - Format: ${mimeType}
 - Category: ${extracted.category}
 - Columns/Attributes: ${extracted.dataColumns?.join(', ') || 'N/A'}
-- Record/Line Count: ${extracted.rowCount ?? 'N/A'}
+- Record/Slide Count: ${extracted.rowCount ?? 'N/A'}
 
 DOCUMENT CONTENT SAMPLE / CONTEXT:
 """
@@ -378,16 +641,24 @@ USER QUESTION:
 
 INSTRUCTIONS:
 - Answer the user's question directly, accurately, and authoritatively based on the document's contents.
+- If this is a presentation (.pptx), reference specific slides (e.g., Slide 1, Slide 2) and their contents clearly when answering.
 - If the document contains specific numbers, rows, or facts answering the question, quote or reference them clearly.
 - If the question cannot be determined from the available document data, state clearly what is known and what additional data would be needed.
 - Format your response with clean markdown (bullet points, bold highlights, code or tables if helpful).`;
+
+        const contents = this.buildContentsPayload({
+          prompt,
+          fileBuffer,
+          mimeType,
+          fileName,
+        });
 
         const candidateModels = this.getCandidateModels();
         for (const model of candidateModels) {
           try {
             const response = await client.models.generateContent({
               model,
-              contents: prompt,
+              contents,
             });
 
             const answer = response.text?.trim();
@@ -414,9 +685,9 @@ INSTRUCTIONS:
     const defaultResponse = `**Document Context for "${fileName}":**\n\n` +
       `- **Type / Category:** ${extracted.category} (${mimeType})\n` +
       `- **Size:** ${(fileBuffer.length / 1024).toFixed(1)} KB\n` +
-      `- **Records / Rows:** ${extracted.rowCount ?? 'N/A'}\n` +
+      `- **Records / Slides:** ${extracted.rowCount ?? 'N/A'}\n` +
       (extracted.dataColumns && extracted.dataColumns.length > 0 ? `- **Detected Fields:** ${extracted.dataColumns.join(', ')}\n\n` : '\n') +
-      `*Note: To receive live natural language Q&A and deep analytical reasoning from Google Gemini 2.5 Flash, please supply your \`GEMINI_API_KEY\` in \`backend/.env\`.*`;
+      `*Note: To receive live natural language Q&A and deep analytical reasoning from Google Gemini, please supply your \`GEMINI_API_KEY\` in \`backend/.env\`.*`;
 
     return {
       answer: defaultResponse,
