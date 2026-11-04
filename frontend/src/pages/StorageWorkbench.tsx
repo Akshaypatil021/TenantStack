@@ -46,7 +46,7 @@ export const StorageWorkbench: React.FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputQuestion, setInputQuestion] = useState<string>('');
   const [isAnswering, setIsAnswering] = useState<boolean>(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const copyToClipboard = (text: string, key: string) => {
@@ -103,9 +103,14 @@ export const StorageWorkbench: React.FC = () => {
     };
   }, [fileId, token]);
 
-  // Scroll to bottom of chat log on new messages
+  // Scroll internal chat container to bottom on new messages without jumping outer page
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTo({
+        top: chatContainerRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
   }, [messages, isAnswering]);
 
   // 2. Trigger AI Analysis Pipeline
@@ -567,7 +572,7 @@ ${(analysis.dataColumns || []).map((c) => `- \`${c}\``).join('\n')}
           </div>
 
           {/* Chat Stream Area */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
             {messages.length === 0 ? (
               /* Clean Empty State with Quick Question Suggestion Chips */
               <div className="h-full flex flex-col items-center justify-center text-center p-4 space-y-5">
@@ -659,8 +664,6 @@ ${(analysis.dataColumns || []).map((c) => `- \`${c}\``).join('\n')}
                 <span>Analyzing document...</span>
               </div>
             )}
-
-            <div ref={chatEndRef} />
           </div>
 
           {/* Chat Input Dock */}
