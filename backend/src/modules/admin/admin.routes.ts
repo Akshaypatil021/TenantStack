@@ -11,6 +11,8 @@ import {
   getAdminStorageConfig,
   updateAdminStorageConfig,
   testAdminStorageConfig,
+  getAdminSystemHealth,
+  flushAdminRedisCache,
 } from './admin.controller';
 import {
   getAdminEc2Host,
@@ -72,5 +74,9 @@ router.post('/storage-config/test', testAdminStorageConfig);
 router.get('/ec2-host', getAdminEc2Host);
 router.put('/ec2-host', updateAdminEc2Host);
 router.post('/ec2-host/test', testAdminEc2Host);
+
+// Live System Health, EC2 & S3 Resource Telemetry Monitoring
+router.get('/system-health', getAdminSystemHealth);
+router.post('/system-health/flush-cache', flushAdminRedisCache);
 
 export default router;

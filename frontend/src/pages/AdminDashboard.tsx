@@ -9,10 +9,11 @@ import {
   Zap, Clock, UserCheck, Activity,
   FileText, RefreshCw, AlertTriangle, CheckCircle2,
   XCircle, Cpu, Database, X, Home,
-  PanelLeftClose, PanelLeftOpen, Menu, Info, Shield, ClipboardList,
+  PanelLeftClose, PanelLeftOpen, Menu, Info,
   Sparkles, ArrowRight
 } from 'lucide-react';
 import { AdminResourcesSection } from '../components/AdminResourcesSection';
+import { AdminHealthSection } from '../components/AdminHealthSection';
 
 // ─── Animations ───
 const fadeUp: Variants = {
@@ -44,7 +45,7 @@ interface AdminStats {
   recentInvoices: Array<any>;
 }
 
-type AdminTab = 'overview' | 'financials' | 'invoices' | 'subscriptions' | 'health' | 'tenants' | 'resources' | 'users' | 'roles' | 'audit';
+type AdminTab = 'overview' | 'financials' | 'invoices' | 'subscriptions' | 'health' | 'resources' | 'users';
 type SubscriptionFilter = 'ALL' | 'PENDING_APPROVAL' | 'ACTIVE' | 'CANCELLED';
 
 interface Toast {
@@ -300,7 +301,6 @@ export const AdminDashboard = () => {
     {
       title: 'Portfolio',
       items: [
-        { id: 'tenants', label: 'Tenant Directory', icon: Building2 },
         { id: 'resources', label: 'Compute & Storage Resources', icon: Database },
       ]
     },
@@ -308,8 +308,6 @@ export const AdminDashboard = () => {
       title: 'Administration',
       items: [
         { id: 'users', label: 'Users Management', icon: Users },
-        { id: 'roles', label: 'Roles & Permissions', icon: Shield },
-        { id: 'audit', label: 'Audit & Activity Logs', icon: ClipboardList },
       ]
     }
   ];
@@ -695,10 +693,7 @@ export const AdminDashboard = () => {
               {activeTab === 'subscriptions' && 'Subscriptions & Approvals'}
               {activeTab === 'invoices' && 'Invoices & Billing'}
               {activeTab === 'health' && 'System Health & Maintenance'}
-              {activeTab === 'tenants' && 'Tenant Directory'}
               {activeTab === 'resources' && 'Compute & Storage Resources'}
-              {activeTab === 'roles' && 'Roles & Permissions'}
-              {activeTab === 'audit' && 'Audit & Activity Logs'}
             </h1>
             <p className="text-slate-500 mt-1.5 text-sm md:text-base">
               {activeTab === 'overview' && 'Real-time telemetry, revenue analytics, and platform health status.'}
@@ -707,10 +702,7 @@ export const AdminDashboard = () => {
               {activeTab === 'subscriptions' && 'Review manual approval requests, payment receipts, and active plans.'}
               {activeTab === 'invoices' && 'Track automated invoices, payment references, and transaction logs.'}
               {activeTab === 'health' && 'Monitor infrastructure, platform logs, and system alerts.'}
-              {activeTab === 'tenants' && 'Directory of all active and inactive tenant accounts.'}
               {activeTab === 'resources' && 'Resource allocation, usage metrics, and limits.'}
-              {activeTab === 'roles' && 'Define access control and platform permissions.'}
-              {activeTab === 'audit' && 'System-wide audit trail and activity tracking.'}
             </p>
           </motion.div>
 
@@ -1246,8 +1238,19 @@ export const AdminDashboard = () => {
             </motion.div>
           )}
 
+          {/* ─── SYSTEM HEALTH & MAINTENANCE TAB ─── */}
+          {activeTab === 'health' && (
+            <motion.div variants={fadeUp}>
+              <AdminHealthSection
+                token={token}
+                showToast={showToast}
+                onNavigateResources={() => setActiveTab('resources')}
+              />
+            </motion.div>
+          )}
+
           {/* ─── PLACEHOLDER VIEWS ─── */}
-          {['financials', 'health', 'tenants', 'roles', 'audit'].includes(activeTab) && (
+          {['financials'].includes(activeTab) && (
             <motion.div variants={fadeUp} className="bg-white border border-slate-100 rounded-2xl p-12 flex flex-col items-center justify-center text-center">
               <div className="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mb-4">
                 <Info className="w-8 h-8 text-slate-400" />

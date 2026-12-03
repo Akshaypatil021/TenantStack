@@ -16,7 +16,7 @@ export const initRedis = (): Redis | null => {
         maxRetriesPerRequest: 3,
         retryStrategy(times) {
           if (times > 5) {
-            console.warn('⚠️ Cloud Redis connection retry limit reached. Operating without cache.');
+            console.warn('Cloud Redis connection retry limit reached. Operating without cache.');
             return null; // Stop retrying
           }
           return Math.min(times * 200, 2000);
@@ -31,7 +31,7 @@ export const initRedis = (): Redis | null => {
         maxRetriesPerRequest: 3,
         retryStrategy(times) {
           if (times > 5) {
-            console.warn('⚠️ Cloud Redis connection retry limit reached. Operating without cache.');
+            console.warn('Cloud Redis connection retry limit reached. Operating without cache.');
             return null;
           }
           return Math.min(times * 200, 2000);
@@ -41,7 +41,7 @@ export const initRedis = (): Redis | null => {
 
     redisClient.on('connect', () => {
       isRedisConnected = true;
-      console.log('⚡ Cloud Redis Connected Successfully!');
+      console.log('Cloud Redis Connected Successfully!');
     });
 
     redisClient.on('error', (err) => {
