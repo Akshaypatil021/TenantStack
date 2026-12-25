@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { PlansModal, type PlanCategory } from '../components/PlansModal';
@@ -156,7 +157,7 @@ export const Dashboard = () => {
     else setRefreshing(true);
 
     try {
-      const res = await fetch('http://localhost:5000/api/v1/dashboard/stats', {
+      const res = await fetch(`${API_BASE_URL}/dashboard/stats`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

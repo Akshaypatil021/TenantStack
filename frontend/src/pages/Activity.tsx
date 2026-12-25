@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Clock, Activity as ActivityIcon, User, PlusCircle, UserPlus, RefreshCw } from 'lucide-react';
@@ -14,7 +15,7 @@ export const Activity = () => {
   const fetchActivities = async () => {
     try {
       setLoading(true);
-      const res = await fetch('http://localhost:5000/api/v1/activity', {
+      const res = await fetch(`${API_BASE_URL}/activity`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();

@@ -1,3 +1,4 @@
+import { API_BASE_URL, BACKEND_ORIGIN } from '../config/api';
 import { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { 
@@ -145,7 +146,7 @@ export const Projects = () => {
   const fetchSprints = async (projectId: string) => {
     setSprintsLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${projectId}/sprints`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${projectId}/sprints`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -169,7 +170,7 @@ export const Projects = () => {
 
   const fetchProjects = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/v1/projects', {
+      const res = await fetch(`${API_BASE_URL}/projects`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -189,7 +190,7 @@ export const Projects = () => {
 
   const fetchStorageUsage = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/v1/files/usage', {
+      const res = await fetch(`${API_BASE_URL}/files/usage`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -202,7 +203,7 @@ export const Projects = () => {
   const fetchTasks = async (projectId: string) => {
     setTasksLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${projectId}/tasks`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${projectId}/tasks`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -218,7 +219,7 @@ export const Projects = () => {
 
   const fetchMembers = async (projectId: string) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${projectId}/members`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${projectId}/members`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -237,7 +238,7 @@ export const Projects = () => {
     setIsLimitError(false);
 
     try {
-      const res = await fetch('http://localhost:5000/api/v1/projects', {
+      const res = await fetch(`${API_BASE_URL}/projects`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -270,7 +271,7 @@ export const Projects = () => {
     setIsSyncingGithub(true);
     setSyncSuccess(null);
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/sync`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/sync`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -302,7 +303,7 @@ export const Projects = () => {
     if (!selectedProject?._id) return;
     setIsUpdatingProject(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -363,7 +364,7 @@ export const Projects = () => {
         formData.append('photo', taskPhotoFile);
       }
 
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/tasks`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/tasks`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -393,7 +394,7 @@ export const Projects = () => {
       // Optimistic UI update
       setTasks(tasks.map((t) => (t._id === taskId ? { ...t, status: newStatus } : t)));
 
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/tasks/${taskId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -414,7 +415,7 @@ export const Projects = () => {
     if (!selectedProject) return;
     try {
       setTasks(tasks.map((t) => (t._id === taskId ? { ...t, sprint: sprintName, status: 'TODO' } : t)));
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/tasks/${taskId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/tasks/${taskId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -449,7 +450,7 @@ export const Projects = () => {
     formData.append('photo', file);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/tasks/${taskId}/photo`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/tasks/${taskId}/photo`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -474,7 +475,7 @@ export const Projects = () => {
     if (!selectedProject) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/tasks/${taskId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/tasks/${taskId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -525,8 +526,8 @@ export const Projects = () => {
 
     try {
       const url = isEditingSprint && editingSprintId
-        ? `http://localhost:5000/api/v1/projects/${selectedProject._id}/sprints/${editingSprintId}`
-        : `http://localhost:5000/api/v1/projects/${selectedProject._id}/sprints`;
+        ? `${API_BASE_URL}/projects/${selectedProject._id}/sprints/${editingSprintId}`
+        : `${API_BASE_URL}/projects/${selectedProject._id}/sprints`;
 
       const method = isEditingSprint ? 'PUT' : 'POST';
 
@@ -575,7 +576,7 @@ export const Projects = () => {
     if (!selectedProject) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${selectedProject._id}/sprints/${sprintId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${selectedProject._id}/sprints/${sprintId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -597,7 +598,7 @@ export const Projects = () => {
     setFileError(null);
     setIsFileLimitError(false);
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/files/projects/${project._id}`, {
+      const res = await fetch(`${API_BASE_URL}/files/projects/${project._id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -618,7 +619,7 @@ export const Projects = () => {
     formData.append('file', selectedFile);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/files/projects/${activeProjectForFiles._id}`, {
+      const res = await fetch(`${API_BASE_URL}/files/projects/${activeProjectForFiles._id}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -642,7 +643,7 @@ export const Projects = () => {
 
   const handleDeleteFile = async (fileId: string) => {
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/files/${fileId}`, {
+      const res = await fetch(`${API_BASE_URL}/files/${fileId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -662,7 +663,7 @@ export const Projects = () => {
     setInviteSuccess(null);
     setMembersLoading(true);
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${project._id}/members`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${project._id}/members`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -685,7 +686,7 @@ export const Projects = () => {
     setIsInviting(true);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${activeProjectForMembers._id}/invite`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${activeProjectForMembers._id}/invite`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -710,7 +711,7 @@ export const Projects = () => {
   const handleRemoveMember = async (memberId: string) => {
     if (!confirm('Are you sure you want to remove this member?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${activeProjectForMembers._id}/members/${memberId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${activeProjectForMembers._id}/members/${memberId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -725,7 +726,7 @@ export const Projects = () => {
   const handleRevokeInvite = async (invitationId: string) => {
     if (!confirm('Are you sure you want to revoke this invitation?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${activeProjectForMembers._id}/invitations/${invitationId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${activeProjectForMembers._id}/invitations/${invitationId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -769,7 +770,7 @@ export const Projects = () => {
   const getFullPhotoUrl = (url?: string) => {
     if (!url) return '';
     if (url.startsWith('http')) return url;
-    return `http://localhost:5000${url.startsWith('/') ? url : '/' + url}`;
+    return `${BACKEND_ORIGIN}${url.startsWith('/') ? url : '/' + url}`;
   };
 
   const currentRole = selectedProject ? getUserRole(selectedProject) : 'VIEWER';
@@ -2383,7 +2384,7 @@ export const Projects = () => {
                       <FileText className="w-5 h-5 text-[#5E9F71] shrink-0" />
                       <div className="min-w-0">
                         <a
-                          href={`http://localhost:5000${file.filePath}`}
+                          href={`${BACKEND_ORIGIN}${file.filePath}`}
                           target="_blank"
                           rel="noreferrer"
                           className="text-xs font-semibold text-slate-900 hover:text-[#5E9F71] transition truncate block"

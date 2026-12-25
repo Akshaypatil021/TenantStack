@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -195,7 +196,7 @@ export const AdminResourcesSection = ({ token, showToast }: AdminResourcesSectio
 
   const pemFileInputRef = useRef<HTMLInputElement>(null);
 
-  const API_BASE = 'http://localhost:5000/api/v1/admin';
+  const API_BASE = `${API_BASE_URL}/admin`;
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
   // ─── Fetch All Resource Data ───

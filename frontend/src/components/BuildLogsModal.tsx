@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -40,7 +41,7 @@ interface BuildLogsModalProps {
   onRedeployed?: () => void;
 }
 
-const API_BASE = 'http://localhost:5000/api/v1';
+const API_BASE = API_BASE_URL;
 
 export const BuildLogsModal: React.FC<BuildLogsModalProps> = ({
   isOpen,

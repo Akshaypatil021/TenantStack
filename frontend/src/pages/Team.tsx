@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -84,7 +85,7 @@ export const Team: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('http://localhost:5000/api/v1/projects/team/members', {
+      const res = await fetch(`${API_BASE_URL}/projects/team/members`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -116,7 +117,7 @@ export const Team: React.FC = () => {
     setIsInviting(true);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${inviteProjectId}/invite`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${inviteProjectId}/invite`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -145,7 +146,7 @@ export const Team: React.FC = () => {
   const handleRevokeInvitation = async (projectId: string, invitationId: string) => {
     if (!confirm('Are you sure you want to revoke this invitation?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${projectId}/invitations/${invitationId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${projectId}/invitations/${invitationId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -164,7 +165,7 @@ export const Team: React.FC = () => {
   const handleRemoveMemberFromProject = async (projectId: string, memberUserId: string, memberName: string) => {
     if (!confirm(`Are you sure you want to remove ${memberName} from this project?`)) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/projects/${projectId}/members/${memberUserId}`, {
+      const res = await fetch(`${API_BASE_URL}/projects/${projectId}/members/${memberUserId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` },
       });

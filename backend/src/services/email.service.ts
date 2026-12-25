@@ -1,5 +1,8 @@
 import nodemailer from 'nodemailer';
 
+const getFrontendUrl = () =>
+  (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
+
 // Create reusable transporter object using the default SMTP transport
 const createTransporter = () => {
   return nodemailer.createTransport({
@@ -20,7 +23,7 @@ export const sendInvitationEmail = async (
 ): Promise<void> => {
   try {
     // For development without real credentials, just log the URL
-    const inviteUrl = `http://localhost:5173/invite/${inviteToken}`;
+    const inviteUrl = `${getFrontendUrl()}/invite/${inviteToken}`;
     
     const isDummyCredentials = !process.env.SMTP_USER || process.env.SMTP_USER === 'your_email@gmail.com' || !process.env.SMTP_PASS;
     
@@ -77,7 +80,7 @@ export const sendProjectInvitationEmail = async (
   roleName: string
 ): Promise<void> => {
   try {
-    const inviteUrl = `http://localhost:5173/invite/project/${inviteToken}`;
+    const inviteUrl = `${getFrontendUrl()}/invite/project/${inviteToken}`;
 
     const isDummyCredentials = !process.env.SMTP_USER || process.env.SMTP_USER === 'your_email@gmail.com' || !process.env.SMTP_PASS;
 
@@ -128,7 +131,7 @@ export const sendPasswordResetEmail = async (
   resetToken: string
 ): Promise<void> => {
   try {
-    const resetUrl = `http://localhost:5173/reset-password/${resetToken}`;
+    const resetUrl = `${getFrontendUrl()}/reset-password/${resetToken}`;
 
     const isDummyCredentials = !process.env.SMTP_USER || process.env.SMTP_USER === 'your_email@gmail.com' || !process.env.SMTP_PASS;
 

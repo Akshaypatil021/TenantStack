@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -168,7 +169,7 @@ const formatUptime = (uptimeStart?: string): string => {
   return `${s}s`;
 };
 
-const API_BASE = 'http://localhost:5000/api/v1';
+const API_BASE = API_BASE_URL;
 
 // ===========================================================================
 // Sub-components

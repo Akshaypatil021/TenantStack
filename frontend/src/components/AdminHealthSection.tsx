@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -160,7 +161,7 @@ export const AdminHealthSection = ({ token, showToast, onNavigateResources }: Ad
   const [testingS3, setTestingS3] = useState(false);
   const [flushingRedis, setFlushingRedis] = useState(false);
 
-  const API_BASE = 'http://localhost:5000/api/v1/admin';
+  const API_BASE = `${API_BASE_URL}/admin`;
 
   const fetchHealth = useCallback(
     async (silent = false, force = false) => {

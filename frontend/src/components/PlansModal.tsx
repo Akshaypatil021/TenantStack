@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
@@ -265,7 +266,7 @@ export const PlansModal: React.FC<PlansModalProps> = ({
       }
 
       // 1. Create payment order on backend
-      const orderRes = await fetch('http://localhost:5000/api/v1/payments/create-order', {
+      const orderRes = await fetch(`${API_BASE_URL}/payments/create-order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -285,7 +286,7 @@ export const PlansModal: React.FC<PlansModalProps> = ({
 
       // 2. If free tier ($0), allocate directly without payment gateway
       if (orderData.isFree) {
-        const verifyRes = await fetch('http://localhost:5000/api/v1/payments/verify', {
+        const verifyRes = await fetch(`${API_BASE_URL}/payments/verify`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -333,7 +334,7 @@ export const PlansModal: React.FC<PlansModalProps> = ({
         handler: async function (response: any) {
           try {
             setProvisioningPlan(planName);
-            const verifyRes = await fetch('http://localhost:5000/api/v1/payments/verify', {
+            const verifyRes = await fetch(`${API_BASE_URL}/payments/verify`, {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',

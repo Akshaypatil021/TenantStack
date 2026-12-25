@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -101,7 +102,7 @@ export const Storage: React.FC = () => {
     if (!token) return { active: false, pending: false, plan: '' };
 
     try {
-      const res = await fetch('http://localhost:5000/api/v1/payments/my-subscriptions', {
+      const res = await fetch(`${API_BASE_URL}/payments/my-subscriptions`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -165,7 +166,7 @@ export const Storage: React.FC = () => {
         const categoryParam = activeCat && activeCat !== 'ALL' ? `&category=${activeCat}` : '';
         const searchParam = activeSearch && activeSearch.trim() ? `&search=${encodeURIComponent(activeSearch.trim())}` : '';
 
-        const res = await fetch(`http://localhost:5000/api/v1/storage?limit=100${categoryParam}${searchParam}`, {
+        const res = await fetch(`${API_BASE_URL}/storage?limit=100${categoryParam}${searchParam}`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -280,7 +281,7 @@ export const Storage: React.FC = () => {
         const formData = new FormData();
         formData.append('file', file);
 
-        const res = await fetch('http://localhost:5000/api/v1/storage/upload', {
+        const res = await fetch(`${API_BASE_URL}/storage/upload`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -330,7 +331,7 @@ export const Storage: React.FC = () => {
   const handleDownload = async (file: StorageFile) => {
     if (!token) return;
     try {
-      const downloadUrl = `http://localhost:5000/api/v1/storage/${file._id}/download`;
+      const downloadUrl = `${API_BASE_URL}/storage/${file._id}/download`;
       const res = await fetch(downloadUrl, {
         headers: {
           Authorization: `Bearer ${token}`,
@@ -378,7 +379,7 @@ export const Storage: React.FC = () => {
     if (!confirmDelete) return;
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/storage/${file._id}`, {
+      const res = await fetch(`${API_BASE_URL}/storage/${file._id}`, {
         method: 'DELETE',
         headers: {
           Authorization: `Bearer ${token}`,

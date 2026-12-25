@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { useState, useEffect, useCallback, memo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
@@ -152,7 +153,7 @@ export const AdminDashboard = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const API_BASE = 'http://localhost:5000/api/v1/admin';
+  const API_BASE = `${API_BASE_URL}/admin`;
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
 
   // ─── Fetch Stats ───

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -153,7 +154,7 @@ export const OnboardingPlans: React.FC = () => {
     setSuccessMessage(null);
     try {
       if (!token) throw new Error("Authentication error. Please log in again.");
-      const orderRes = await fetch("http://localhost:5000/api/v1/payments/create-order", {
+      const orderRes = await fetch(`${API_BASE_URL}/payments/create-order`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ planName, category, isYearly }),
@@ -162,7 +163,7 @@ export const OnboardingPlans: React.FC = () => {
       if (!orderRes.ok) throw new Error(orderData.error || "Failed to initialize payment order");
 
       if (orderData.isFree) {
-        const verifyRes = await fetch("http://localhost:5000/api/v1/payments/verify", {
+        const verifyRes = await fetch(`${API_BASE_URL}/payments/verify`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({ planName, category, isYearly, isFree: true }),
@@ -189,7 +190,7 @@ export const OnboardingPlans: React.FC = () => {
         handler: async (response: any) => {
           try {
             setProvisioningPlan(planName);
-            const verifyRes = await fetch("http://localhost:5000/api/v1/payments/verify", {
+            const verifyRes = await fetch(`${API_BASE_URL}/payments/verify`, {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
               body: JSON.stringify({

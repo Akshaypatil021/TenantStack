@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -32,7 +33,7 @@ interface LiveLogsModalProps {
   status: string;
 }
 
-const API_BASE = 'http://localhost:5000/api/v1';
+const API_BASE = API_BASE_URL;
 
 export const LiveLogsModal: React.FC<LiveLogsModalProps> = ({
   isOpen,

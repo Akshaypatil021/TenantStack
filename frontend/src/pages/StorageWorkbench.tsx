@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
@@ -64,7 +65,7 @@ export const StorageWorkbench: React.FC = () => {
       setErrorMessage(null);
 
       try {
-        const res = await fetch(`http://localhost:5000/api/v1/storage/${fileId}`, {
+        const res = await fetch(`${API_BASE_URL}/storage/${fileId}`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },
@@ -120,7 +121,7 @@ export const StorageWorkbench: React.FC = () => {
     setAnalysisError(null);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/storage/${targetFileId}/analyze`, {
+      const res = await fetch(`${API_BASE_URL}/storage/${targetFileId}/analyze`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -161,7 +162,7 @@ export const StorageWorkbench: React.FC = () => {
     setIsAnswering(true);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/storage/${file._id}/ask`, {
+      const res = await fetch(`${API_BASE_URL}/storage/${file._id}/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -245,7 +246,7 @@ ${(analysis.dataColumns || []).map((c) => `- \`${c}\``).join('\n')}
   // 5. Download Raw File from S3
   const handleDownloadRawFile = () => {
     if (!file || !token) return;
-    const downloadUrl = `http://localhost:5000/api/v1/storage/${file._id}/download`;
+    const downloadUrl = `${API_BASE_URL}/storage/${file._id}/download`;
     const link = document.createElement('a');
     link.href = downloadUrl;
     link.setAttribute('download', file.originalName);

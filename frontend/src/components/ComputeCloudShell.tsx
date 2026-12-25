@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Terminal as TerminalIcon,
@@ -61,7 +62,7 @@ interface ComputeCloudShellProps {
   onOpenGithubDeployModal: () => void;
 }
 
-const API_BASE = 'http://localhost:5000/api/v1';
+const API_BASE = API_BASE_URL;
 
 export const ComputeCloudShell: React.FC<ComputeCloudShellProps> = ({
   instances,

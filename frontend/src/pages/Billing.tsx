@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Check, Zap, Receipt } from 'lucide-react';
@@ -15,10 +16,10 @@ export const Billing = () => {
   const fetchData = async () => {
     try {
       const [subRes, invRes] = await Promise.all([
-        fetch('http://localhost:5000/api/v1/subscriptions/current', {
+        fetch(`${API_BASE_URL}/subscriptions/current`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch('http://localhost:5000/api/v1/subscriptions/invoices', {
+        fetch(`${API_BASE_URL}/subscriptions/invoices`, {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -36,7 +37,7 @@ export const Billing = () => {
   const handleUpgrade = async (newPlan: 'PRO' | 'BUSINESS') => {
     setActionMessage(null);
     try {
-      const res = await fetch('http://localhost:5000/api/v1/subscriptions/upgrade', {
+      const res = await fetch(`${API_BASE_URL}/subscriptions/upgrade`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

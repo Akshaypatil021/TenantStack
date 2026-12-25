@@ -115,7 +115,12 @@ export class S3Service {
 
   public static get region(): string {
     if (this.runtimeConfig?.region) return this.runtimeConfig.region.trim();
-    return (process.env.AWS_REGION || 'ap-south-1').trim();
+    return (process.env.AWS_REGION || (this.endpoint ? 'auto' : 'ap-south-1')).trim();
+  }
+
+  public static get endpoint(): string | undefined {
+    const ep = (process.env.S3_ENDPOINT || '').trim();
+    return ep ? ep.replace(/\/$/, '') : undefined;
   }
 
   /**
@@ -143,8 +148,10 @@ export class S3Service {
     }
 
     try {
+      const endpoint = this.endpoint;
       this.s3Client = new S3Client({
-        region: this.region,
+        region: endpoint ? 'auto' : this.region,
+        ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
         credentials: {
           accessKeyId: accessKey,
           secretAccessKey: secretKey,
@@ -251,8 +258,10 @@ export class S3Service {
 
     const startTime = Date.now();
     try {
+      const endpoint = this.endpoint;
       const testClient = new S3Client({
-        region,
+        region: endpoint ? 'auto' : region,
+        ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
         credentials: {
           accessKeyId,
           secretAccessKey,

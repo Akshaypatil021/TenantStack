@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -38,7 +39,7 @@ export const AcceptInvite = () => {
   useEffect(() => {
     const fetchInvite = async () => {
       try {
-        const res = await fetch(`http://localhost:5000/api/v1/users/invite/${token}`);
+        const res = await fetch(`${API_BASE_URL}/users/invite/${token}`);
         const data = await res.json();
         
         if (!res.ok) {
@@ -72,7 +73,7 @@ export const AcceptInvite = () => {
     setLoading(true);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/users/invite/${token}/accept`, {
+      const res = await fetch(`${API_BASE_URL}/users/invite/${token}/accept`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),

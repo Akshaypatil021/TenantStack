@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -143,7 +144,7 @@ export const AiAnalysisModal: React.FC<AiAnalysisModalProps> = ({
     setAnalysisError(null);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/storage/${file._id}/analyze`, {
+      const res = await fetch(`${API_BASE_URL}/storage/${file._id}/analyze`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -185,7 +186,7 @@ export const AiAnalysisModal: React.FC<AiAnalysisModalProps> = ({
     setIsAnswering(true);
 
     try {
-      const res = await fetch(`http://localhost:5000/api/v1/storage/${file._id}/ask`, {
+      const res = await fetch(`${API_BASE_URL}/storage/${file._id}/ask`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -288,7 +289,7 @@ response = s3.get_object(
 data = response['Body'].read()`;
 
   const curlSnippet = `# Fetch via TenantStack REST API
-curl -X GET "http://localhost:5000/api/v1/storage/${file._id}/download" \\
+curl -X GET "${API_BASE_URL}/storage/${file._id}/download" \\
   -H "Authorization: Bearer $TENANT_TOKEN" \\
   -o "${file.originalName}"`;
 

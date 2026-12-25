@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config/api';
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -17,7 +18,7 @@ interface AdminEc2SettingsModalProps {
   onSaved?: () => void;
 }
 
-const API_BASE = 'http://localhost:5000/api/v1';
+const API_BASE = API_BASE_URL;
 
 export const AdminEc2SettingsModal: React.FC<AdminEc2SettingsModalProps> = ({
   isOpen,
